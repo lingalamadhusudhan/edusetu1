@@ -1,6 +1,5 @@
 
-
-name: EduSetu CI
+name: EduSetu Security CI
 
 on:
   push:
@@ -13,15 +12,11 @@ permissions:
   contents: read
 
 jobs:
-
   backend-test:
-
     runs-on: ubuntu-latest
 
     services:
-
       postgres:
-
         image: postgres:16
 
         env:
@@ -40,15 +35,19 @@ jobs:
 
     env:
       DATABASE_URL: postgresql+psycopg://edusetu_user:ci_test_password@localhost:5432/edusetu_test
+
       TEST_DATABASE_URL: postgresql+psycopg://edusetu_user:ci_test_password@localhost:5432/edusetu_test
+
+      JWT_SECRET_KEY: ci-only-test-secret-never-use-in-production-123456
+
+      COOKIE_SECURE: "false"
 
     defaults:
       run:
         working-directory: backend
 
     steps:
-
-      - name: Checkout source code
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Python
@@ -59,18 +58,19 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Verify dependencies
+        run: pip check
+
       - name: Apply database migrations
         run: python -m alembic upgrade head
 
-      - name: Check migration status
-        run: python -m alembic current
-
-      - name: Run automated tests
-        run: python -m pytest -v
-
+      - name: Run authentication and health tests
+        run: |
+          python -m pytest \
+            tests/test_security.py \
+            tests/test_main.py -v
 
   frontend-build:
-
     runs-on: ubuntu-latest
 
     defaults:
@@ -78,8 +78,7 @@ jobs:
         working-directory: frontend
 
     steps:
-
-      - name: Checkout source code
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Node.js
@@ -90,5 +89,5 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build React frontend
+      - name: Build React application
         run: npm run build

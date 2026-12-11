@@ -1,98 +1,43 @@
-
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from sqlalchemy import text
-from sqlalchemy.orm import Session
-from sqlalchemy.exc import SQLAlchemyError
-
-from app.config import settings
-from app.database import get_db
 from app.routers.education import router
+from app.routers.auth import router as auth_router
+from app.routers.users import router as users_router
+from app.routers.students import router as students_router
 
-
-app = FastAPI(
-    title=settings.app_name,
-    version=settings.app_version,
-    description=(
-        "Integrated Education Management System "
-        "for School, Intermediate and Degree"
-    )
-)
-
+app = FastAPI(title="EduSetu API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
+    allow_origins=["*"],
     allow_credentials=True,
-    allow_methods=[
-        "GET", "POST", "PUT", "DELETE"
-    ],
-    allow_headers=["*"]
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["*"],
 )
-
-
-app.include_router(router)
 
 
 @app.get("/")
 def home():
-    return {
-        "application": "EduSetu",
-        "message": "Welcome to EduSetu",
-        "version": settings.app_version,
-        "status": "running"
-    }
+    return {"application": "EduSetu", "status": "ok"}
 
 
 @app.get("/api/health")
 def health():
-    return {
-        "status": "healthy",
-        "service": "edusetu-backend"
-    }
-
-
-@app.get("/api/health/database")
-def database_health(db: Session = Depends(get_db)):
-    try:
-        db.execute(text("SELECT 1"))
-
-        return {
-            "status": "healthy",
-            "database": "connected"
-        }
-
-    except SQLAlchemyError:
-        raise HTTPException(
-            status_code=503,
-            detail="Database unavailable"
-        )
+    return {"status": "healthy"}
 
 
 @app.get("/api/education-levels")
 def education_levels():
-    return {
-        "levels": [
-            "School",
-            "Intermediate",
-            "Degree"
-        ]
-    }
+    return {"levels": ["10th", "Intermediate", "Degree"]}
 
 
 @app.get("/api/roles")
 def roles():
-    return {
-        "roles": [
-            "platform_admin",
-            "government_officer",
-            "institution_admin",
-            "teacher",
-            "parent",
-            "student"
-        ]
-    }
+    return {"roles": ["platform_admin", "institution_admin", "teacher", "parent", "student"]}
+
+
+app.include_router(router)
+app.include_router(auth_router)
+app.include_router(users_router)
+app.include_router(students_router, prefix="/api/v1/students", tags=["students"])

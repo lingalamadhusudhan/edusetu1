@@ -1,15 +1,22 @@
 
+
 from fastapi import (
-    APIRouter,
-    Depends,
-    Query,
-    Response
+    APIRouter, Depends, Query, HTTPException
 )
 
 from sqlalchemy.orm import Session
 
 from app import models, schemas, crud
 from app.database import get_db
+
+from app.auth_models import User
+from app.dependencies import get_current_user
+
+from app.permissions import (
+    scoped_query,
+    scoped_record,
+    authorize_write
+)
 
 
 router = APIRouter(prefix="/api/v1")
@@ -33,8 +40,13 @@ def register_crud(
     )
     def create(
         payload: create_schema,
-        db: Session = Depends(get_db)
+        db: Session = Depends(get_db),
+        user: User = Depends(get_current_user)
     ):
+        authorize_write(
+            db, user, model, payload.model_dump()
+        )
+
         return crud.create_record(
             db, model, payload
         )
@@ -46,11 +58,17 @@ def register_crud(
     def read_all(
         skip: int = Query(default=0, ge=0),
         limit: int = Query(default=100, ge=1, le=100),
-        db: Session = Depends(get_db)
+        db: Session = Depends(get_db),
+        user: User = Depends(get_current_user)
     ):
-        return crud.list_records(
-            db, model, skip, limit
+        statement = (
+            scoped_query(user, model)
+            .order_by(model.id)
+            .offset(skip)
+            .limit(limit)
         )
+
+        return list(db.scalars(statement).all())
 
     @resource_router.get(
         "/{record_id}",
@@ -58,10 +76,11 @@ def register_crud(
     )
     def read_one(
         record_id: int,
-        db: Session = Depends(get_db)
+        db: Session = Depends(get_db),
+        user: User = Depends(get_current_user)
     ):
-        return crud.get_record(
-            db, model, record_id
+        return scoped_record(
+            db, user, model, record_id
         )
 
     @resource_router.put(
@@ -71,104 +90,31 @@ def register_crud(
     def update(
         record_id: int,
         payload: create_schema,
-        db: Session = Depends(get_db)
+        db: Session = Depends(get_db),
+        user: User = Depends(get_current_user)
     ):
+        scoped_record(
+            db, user, model, record_id
+        )
+
+        authorize_write(
+            db, user, model, payload.model_dump()
+        )
+
         return crud.update_record(
             db, model, record_id, payload
         )
 
-    @resource_router.delete(
-        "/{record_id}",
-        status_code=204
-    )
+    @resource_router.delete("/{record_id}")
     def delete(
         record_id: int,
-        db: Session = Depends(get_db)
+        user: User = Depends(get_current_user)
     ):
-        crud.delete_record(
-            db, model, record_id
+        # Permanent deletion of education records
+        # is disabled until archival is implemented.
+        raise HTTPException(
+            status_code=403,
+            detail="Permanent deletion is disabled"
         )
 
-        return Response(status_code=204)
-
     router.include_router(resource_router)
-
-
-resources = [
-    (
-        "districts",
-        models.District,
-        schemas.DistrictCreate,
-        schemas.DistrictRead
-    ),
-    (
-        "institutions",
-        models.Institution,
-        schemas.InstitutionCreate,
-        schemas.InstitutionRead
-    ),
-    (
-        "academic-years",
-        models.AcademicYear,
-        schemas.AcademicYearCreate,
-        schemas.AcademicYearRead
-    ),
-    (
-        "classrooms",
-        models.Classroom,
-        schemas.ClassroomCreate,
-        schemas.ClassroomRead
-    ),
-    (
-        "semesters",
-        models.Semester,
-        schemas.SemesterCreate,
-        schemas.SemesterRead
-    ),
-    (
-        "students",
-        models.Student,
-        schemas.StudentCreate,
-        schemas.StudentRead
-    ),
-    (
-        "teachers",
-        models.Teacher,
-        schemas.TeacherCreate,
-        schemas.TeacherRead
-    ),
-    (
-        "parents",
-        models.Parent,
-        schemas.ParentCreate,
-        schemas.ParentRead
-    ),
-    (
-        "student-parents",
-        models.StudentParent,
-        schemas.StudentParentCreate,
-        schemas.StudentParentRead
-    ),
-    (
-        "subjects",
-        models.Subject,
-        schemas.SubjectCreate,
-        schemas.SubjectRead
-    ),
-    (
-        "enrollments",
-        models.Enrollment,
-        schemas.EnrollmentCreate,
-        schemas.EnrollmentRead
-    ),
-    (
-        "attendance",
-        models.Attendance,
-        schemas.AttendanceCreate,
-        schemas.AttendanceRead
-    )
-]
-
-
-for resource in resources:
-    register_crud(*resource)

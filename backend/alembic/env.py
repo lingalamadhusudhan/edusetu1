@@ -1,4 +1,3 @@
-
 from logging.config import fileConfig
 
 from alembic import context
@@ -7,7 +6,7 @@ from app.config import settings
 from app.database import Base, engine
 
 # Import models so Alembic discovers all tables.
-from app import models
+from app import models, auth_models
 
 
 config = context.config

@@ -1,89 +1,93 @@
 
-import { useEffect, useState } from "react";
 import {
-  GraduationCap,
-  ShieldCheck,
-  Users,
-  BookOpen,
-  Landmark
-} from "lucide-react";
+  BrowserRouter,
+  Routes,
+  Route,
+  Navigate,
+  useParams
+} from "react-router-dom";
+
+import {
+  AuthProvider,
+  useAuth
+} from "./context/AuthContext";
+
+import ProtectedRoute from "./components/ProtectedRoute";
+
+import Login from "./pages/Login";
+import Dashboard from "./pages/Dashboard";
 
 import "./App.css";
 
-const portals = [
-  {
-    name: "Admin",
-    description: "Manage institutions and academic records",
-    icon: ShieldCheck
-  },
-  {
-    name: "Teacher",
-    description: "Manage classes, attendance and learning",
-    icon: BookOpen
-  },
-  {
-    name: "Parent",
-    description: "Track student progress and communicate",
-    icon: Users
-  },
-  {
-    name: "Student",
-    description: "Access assignments, results and resources",
-    icon: GraduationCap
-  },
-  {
-    name: "Government",
-    description: "Proposed education monitoring portal",
-    icon: Landmark
+function RoleDashboard() {
+  const { role } = useParams();
+  const { user } = useAuth();
+
+  if (role !== user.role) {
+    return <Navigate to="/unauthorized" replace />;
   }
-];
 
-function App() {
-  const [status, setStatus] = useState("Connecting...");
+  return <Dashboard />;
+}
 
-  useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/health")
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("API unavailable");
-        }
-        return response.json();
-      })
-      .then((data) => setStatus(data.status))
-      .catch(() => setStatus("Offline"));
-  }, []);
+function Home() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <p className="loading">Loading...</p>;
+  }
 
   return (
-    <main>
-      <header>
-        <h2>EduSetu</h2>
-        <span>API: {status}</span>
-      </header>
+    <Navigate
+      to={
+        user
+          ? `/dashboard/${user.role}`
+          : "/login"
+      }
+      replace
+    />
+  );
+}
 
-      <section className="hero">
-        <GraduationCap size={65} />
-        <h1>Welcome to EduSetu</h1>
-        <p>
-          Connecting Education. Empowering Futures.
-        </p>
-        <p>School | Intermediate | Degree</p>
-      </section>
+function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/" element={<Home />} />
 
-      <section className="portals">
-        {portals.map(({ name, description, icon: Icon }) => (
-          <article className="portal" key={name}>
-            <Icon size={40} />
-            <h2>{name} Portal</h2>
-            <p>{description}</p>
-            <button disabled>Coming Soon</button>
-          </article>
-        ))}
-      </section>
+          <Route path="/login" element={<Login />} />
 
-      <footer>
-        EduSetu — Independent Education Platform Prototype
-      </footer>
-    </main>
+          <Route
+            path="/dashboard/:role"
+            element={
+              <ProtectedRoute>
+                <RoleDashboard />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/unauthorized"
+            element={
+              <main className="dashboard-main">
+                <h1>403 — Access denied</h1>
+                <p>
+                  You do not have permission
+                  to access this dashboard.
+                </p>
+                <a href="/">Return to your dashboard</a>
+              </main>
+            }
+          />
+
+          <Route
+            path="*"
+            element={<Navigate to="/" replace />}
+          />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
   );
 }
 
