@@ -1,0 +1,31 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Node.js
+node_modules/
+dist/
+
+# Java
+target/
+*.class
+
+# Editors
+.vscode/
+.idea/
+
+# Database and private files
+*.db
+*.sqlite3
+uploads/
+backups/
+*.log
