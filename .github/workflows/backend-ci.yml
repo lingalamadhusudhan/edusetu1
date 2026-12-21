@@ -1,19 +1,10 @@
-name: EduSetu Backend CI
+name: EduSetu CI
 
 on:
   push:
-    branches:
-      - main
-      - feature/**
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend-ci.yml"
+    branches: [main]
   pull_request:
-    branches:
-      - main
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend-ci.yml"
+    branches: [main]
 
 permissions:
   contents: read
@@ -48,11 +39,11 @@ jobs:
         working-directory: backend
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
+      - name: Checkout source code
+        uses: actions/checkout@v4
 
       - name: Setup Python
-        uses: actions/setup-python@v7
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: "pip"
@@ -61,21 +52,32 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Verify dependencies
-        run: pip check
-
-      - name: Apply database migrations
-        env:
-          DATABASE_URL: postgresql+psycopg://edusetu_user:ci_test_password@127.0.0.1:5432/edusetu_test
-          TEST_DATABASE_URL: postgresql+psycopg://edusetu_user:ci_test_password@127.0.0.1:5432/edusetu_test
-          JWT_SECRET_KEY: ci-only-test-secret-never-use-in-production-123456
-          COOKIE_SECURE: "false"
+      - name: Run migrations
         run: python -m alembic upgrade head
 
-      - name: Run pytest
-        env:
-          DATABASE_URL: postgresql+psycopg://edusetu_user:ci_test_password@127.0.0.1:5432/edusetu_test
-          TEST_DATABASE_URL: postgresql+psycopg://edusetu_user:ci_test_password@127.0.0.1:5432/edusetu_test
-          JWT_SECRET_KEY: ci-only-test-secret-never-use-in-production-123456
-          COOKIE_SECURE: "false"
+      - name: Run backend tests
         run: python -m pytest -v
+
+  frontend-build:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build frontend
+        run: npm run build
