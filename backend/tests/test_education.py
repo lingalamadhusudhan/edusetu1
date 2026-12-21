@@ -11,6 +11,8 @@ from sqlalchemy.orm import sessionmaker
 
 from app.main import app
 from app.database import Base, get_db
+from app.dependencies import get_current_user
+from app.auth_models import User
 
 
 @pytest.fixture
@@ -47,6 +49,13 @@ def client():
             yield db
 
     app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_user] = lambda: User(
+        id=1,
+        full_name="Test Platform Admin",
+        email="test-admin@example.com",
+        password_hash="unused",
+        role="platform_admin"
+    )
 
     try:
         with TestClient(app) as test_client:

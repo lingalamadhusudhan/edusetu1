@@ -118,3 +118,88 @@ def register_crud(
         )
 
     router.include_router(resource_router)
+
+
+register_crud(
+    "districts",
+    models.District,
+    schemas.DistrictCreate,
+    schemas.DistrictRead
+)
+
+register_crud(
+    "institutions",
+    models.Institution,
+    schemas.InstitutionCreate,
+    schemas.InstitutionRead
+)
+
+register_crud(
+    "academic-years",
+    models.AcademicYear,
+    schemas.AcademicYearCreate,
+    schemas.AcademicYearRead
+)
+
+register_crud(
+    "classrooms",
+    models.Classroom,
+    schemas.ClassroomCreate,
+    schemas.ClassroomRead
+)
+
+register_crud(
+    "semesters",
+    models.Semester,
+    schemas.SemesterCreate,
+    schemas.SemesterRead
+)
+
+register_crud(
+    "students",
+    models.Student,
+    schemas.StudentCreate,
+    schemas.StudentRead
+)
+
+register_crud(
+    "teachers",
+    models.Teacher,
+    schemas.TeacherCreate,
+    schemas.TeacherRead
+)
+
+register_crud(
+    "parents",
+    models.Parent,
+    schemas.ParentCreate,
+    schemas.ParentRead
+)
+
+register_crud(
+    "student-parents",
+    models.StudentParent,
+    schemas.StudentParentCreate,
+    schemas.StudentParentRead
+)
+
+register_crud(
+    "subjects",
+    models.Subject,
+    schemas.SubjectCreate,
+    schemas.SubjectRead
+)
+
+register_crud(
+    "enrollments",
+    models.Enrollment,
+    schemas.EnrollmentCreate,
+    schemas.EnrollmentRead
+)
+
+register_crud(
+    "attendance",
+    models.Attendance,
+    schemas.AttendanceCreate,
+    schemas.AttendanceRead
+)
