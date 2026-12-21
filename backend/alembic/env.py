@@ -5,8 +5,8 @@ from alembic import context
 from app.config import settings
 from app.database import Base, engine
 
-# Import models so Alembic discovers all tables.
-from app import models, auth_models
+# Import all model modules so Alembic discovers every table on Base.metadata.
+from app import models, auth_models, institution_models  # noqa: F401
 
 
 config = context.config

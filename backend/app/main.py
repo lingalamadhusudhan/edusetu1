@@ -5,6 +5,7 @@ from app.routers.education import router
 from app.routers.auth import router as auth_router
 from app.routers.users import router as users_router
 from app.routers.students import router as students_router
+from app.routers.institutions import router as institution_router
 
 app = FastAPI(title="EduSetu API", version="1.0.0")
 
@@ -36,7 +37,7 @@ def education_levels():
 def roles():
     return {"roles": ["platform_admin", "institution_admin", "teacher", "parent", "student"]}
 
-
+app.include_router(institution_router)
 app.include_router(router)
 app.include_router(auth_router)
 app.include_router(users_router)
